@@ -26,7 +26,11 @@ from telegram.request import HTTPXRequest
 from google import genai
 from html import escape as html_escape
 # आपके पुराने imports के नीचे इसे जोड़ें
-from pyrogram import Client as PyroClient, filters as pyro_filters
+from pyrogram import Client as PyroClient, filters as pyro_filters, enums
+
+# एक ग्रुप में एक साथ 2 क्विज़ चलने से रोकने के लिए
+USERBOT_ACTIVE_QUIZZES = set()
+
 from pyrogram import utils
 
 def get_peer_type_new(peer_id: int) -> str:
