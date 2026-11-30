@@ -25,6 +25,8 @@ from telegram.error import NetworkError
 from telegram.request import HTTPXRequest
 from google import genai
 from html import escape as html_escape
+# आपके पुराने imports के नीचे इसे जोड़ें
+from pyrogram import Client as PyroClient, filters as pyro_filters
 
 TIME_RE = re.compile(r'^\d{1,2}:\d{2}$')
 # Enable Logging
@@ -44,6 +46,20 @@ SUPPORT_GROUP_ID = int(os.getenv("SUPPORT_GROUP_ID")) if os.getenv("SUPPORT_GROU
 SUPPORT_CHANNEL_ID = int(os.getenv("SUPPORT_CHANNEL_ID")) if os.getenv("SUPPORT_CHANNEL_ID") else None
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 GEMINI_API_KEY_2 = os.getenv("GEMINI_API_KEY_2")
+# पुराने .env variables के नीचे जोड़ें
+API_ID = int(os.getenv("API_ID")) if os.getenv("API_ID") else None
+API_HASH = os.getenv("API_HASH")
+SESSION_STRING = os.getenv("SESSION_STRING")
+
+# Userbot Client बनाएं
+userbot = None
+if API_ID and API_HASH and SESSION_STRING:
+    userbot = PyroClient(
+        name="quiz_userbot",
+        api_id=API_ID,
+        api_hash=API_HASH,
+        session_string=SESSION_STRING
+    )
 
 # ====================================================================
 # 🔒 NEW: ALLOWED USERS PARSING & SECURITY LOGIC
