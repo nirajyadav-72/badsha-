@@ -27,6 +27,19 @@ from google import genai
 from html import escape as html_escape
 # आपके पुराने imports के नीचे इसे जोड़ें
 from pyrogram import Client as PyroClient, filters as pyro_filters
+from pyrogram import utils
+
+def get_peer_type_new(peer_id: int) -> str:
+    peer_id_str = str(peer_id)
+    if not peer_id_str.startswith("-"):
+        return "user"
+    elif peer_id_str.startswith("-100"):
+        return "channel"
+    else:
+        return "chat"
+
+utils.get_peer_type = get_peer_type_new
+
 
 TIME_RE = re.compile(r'^\d{1,2}:\d{2}$')
 # Enable Logging
