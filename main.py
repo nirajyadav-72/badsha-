@@ -6871,14 +6871,86 @@ async def stop_notes_command(update: Update, context: ContextTypes.DEFAULT_TYPE)
         await update.message.reply_text("🛑 <b>Topic Notes Auto-Sender रोक दिया गया है!</b>", parse_mode="HTML")
 
 if userbot:
-    @userbot.on_message(pyro_filters.command("ping", prefixes=".") & pyro_filters.me)
+    # 1. कोई भी यूज़र .ping लिखकर चेक कर सकता है
+    @userbot.on_message(pyro_filters.command("ping", prefixes=[".", "/"]) & pyro_filters.group)
     async def userbot_ping_handler(client, message):
-        await message.edit("🏓 <b>Userbot Active & Running!</b>")
+        await message.reply("🏓 <b>Userbot Active & Running!</b>")
 
-    # उदाहरण: किसी भी ग्रुप/चैनल से पोल या टेक्स्ट कॉपी करने के लिए
-    @userbot.on_message(pyro_filters.command("id", prefixes=".") & pyro_filters.me)
+    # 2. कोई भी यूज़र .id लिखकर ग्रुप या किसी यूज़र की ID निकाल सकता है
+    @userbot.on_message(pyro_filters.command("id", prefixes=[".", "/"]) & pyro_filters.group)
     async def get_chat_id_userbot(client, message):
-        await message.edit(f"🆔 <b>Chat ID:</b> <code>{message.chat.id}</code>")
+        reply_user = f"\n👤 <b>User ID:</b> <code>{message.reply_to_message.from_user.id}</code>" if message.reply_to_message and message.reply_to_message.from_user else ""
+        await message.reply(f"🆔 <b>Chat ID:</b> <code>{message.chat.id}</code>{reply_user}")
+        
+    @userbot.on_message(pyro_filters.command("uquiz", prefixes=[".", "/"]) & pyro_filters.group)
+    async def public_userbot_quiz(client, message):
+        chat_id = message.chat.id
+
+        if chat_id in USERBOT_ACTIVE_QUIZZES:
+            await message.reply("⚠️ इस ग्रुप में पहले से क्विज़ चल रही है! रोकने के लिए `.ustop` लिखें।")
+            return
+
+        args = message.text.split()
+        if len(args) < 2:
+            await message.reply("💡 **सही तरीका:** `.uquiz 5` (यहाँ 5 Quiz ID है)")
+            return
+
+        try:
+            quiz_id = int(args[1])
+        except ValueError:
+            await message.reply("❌ Quiz ID केवल नंबर होनी चाहिए।")
+            return
+
+        conn = sqlite3.connect(DB_FILE)
+        cursor = conn.cursor()
+        cursor.execute("SELECT title, timer FROM quizzes WHERE quiz_id = ?", (quiz_id,))
+        quiz_info = cursor.fetchone()
+        
+        cursor.execute("SELECT question_text, options, correct_answer, explanation FROM questions WHERE quiz_id = ?", (quiz_id,))
+        questions = cursor.fetchall()
+        conn.close()
+
+        if not quiz_info or not questions:
+            await message.reply("❌ यह Quiz ID डेटाबेस में नहीं मिली।")
+            return
+
+        title, timer = quiz_info
+        USERBOT_ACTIVE_QUIZZES.add(chat_id)
+        
+        await message.reply(f"🚀 **Quiz शुरू हो रही है:** {title}\n📝 कुल प्रश्न: {len(questions)} | ⏱ समय: {timer}s")
+        await asyncio.sleep(3)
+
+        try:
+            for idx, (q_text, options_json, correct_ans, explanation) in enumerate(questions, 1):
+                if chat_id not in USERBOT_ACTIVE_QUIZZES:
+                    break
+
+                options = json.loads(options_json)
+                correct_idx = int(correct_ans) if str(correct_ans).isdigit() else 0
+
+                await client.send_poll(
+                    chat_id=chat_id,
+                    question=f"[{idx}/{len(questions)}] {q_text[:280]}",
+                    options=[str(o)[:100] for o in options],
+                    type=enums.PollType.QUIZ,
+                    correct_option_id=correct_idx,
+                    explanation=explanation[:200] if explanation else None,
+                    is_anonymous=False,
+                    open_period=timer if timer >= 5 else 15
+                )
+                await asyncio.sleep(timer + 2)
+
+            if chat_id in USERBOT_ACTIVE_QUIZZES:
+                await client.send_message(chat_id, f"🏁 **Quiz '{title}' समाप्त हुई!**")
+        finally:
+            USERBOT_ACTIVE_QUIZZES.discard(chat_id)
+
+    @userbot.on_message(pyro_filters.command("ustop", prefixes=[".", "/"]) & pyro_filters.group)
+    async def stop_public_userbot_quiz(client, message):
+        chat_id = message.chat.id
+        if chat_id in USERBOT_ACTIVE_QUIZZES:
+            USERBOT_ACTIVE_QUIZZES.discard(chat_id)
+            await message.reply("🛑 **क्विज़ रोक दी गई है!**")
 
 # =====================================================================
 
