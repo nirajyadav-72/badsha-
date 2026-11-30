@@ -6853,6 +6853,16 @@ async def stop_notes_command(update: Update, context: ContextTypes.DEFAULT_TYPE)
         NOTES_LOOP_ACTIVE = False
         await update.message.reply_text("🛑 <b>Topic Notes Auto-Sender रोक दिया गया है!</b>", parse_mode="HTML")
 
+if userbot:
+    @userbot.on_message(pyro_filters.command("ping", prefixes=".") & pyro_filters.me)
+    async def userbot_ping_handler(client, message):
+        await message.edit("🏓 <b>Userbot Active & Running!</b>")
+
+    # उदाहरण: किसी भी ग्रुप/चैनल से पोल या टेक्स्ट कॉपी करने के लिए
+    @userbot.on_message(pyro_filters.command("id", prefixes=".") & pyro_filters.me)
+    async def get_chat_id_userbot(client, message):
+        await message.edit(f"🆔 <b>Chat ID:</b> <code>{message.chat.id}</code>")
+
 # =====================================================================
 
 async def main():
@@ -7034,6 +7044,14 @@ async def main():
         await app.initialize()
         await app.start()
         await app.updater.start_polling(allowed_updates=Update.ALL_TYPES)
+
+        # 👇 नया बदलाव: Userbot को स्टार्ट करें
+        if userbot:
+            await userbot.start()
+            logging.info("🚀 Userbot started successfully alongside Quiz Bot!")
+        else:
+            logging.warning("⚠️ Userbot credentials missing in .env, skipping Userbot startup.")
+
         await load_autoruns_on_startup(app)
         asyncio.create_task(global_continuous_polling_worker(app))
         asyncio.create_task(auto_quiz_summary_monitor(app.bot))
@@ -7043,7 +7061,13 @@ async def main():
 
     except Exception as e:
         logging.error(f"Critical error in main loop: {e}")
-        
+
+    finally:
+        # 👇 नया बदलाव: बॉट बंद होने पर Userbot को भी सुरक्षित बंद करें
+        if userbot and userbot.is_connected:
+            await userbot.stop()
+            logging.info("🛑 Userbot stopped cleanly.")
+            
 # 🛑 EXECUTION LOOPS CLOSURE:
 if __name__ == '__main__':
     try:
